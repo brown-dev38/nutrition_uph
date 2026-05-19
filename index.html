@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrition Application</title>
+    <!-- Tailwind CSS  -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- LINE LIFF SDK -->
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <!-- sweetalert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- style -->
+    <style>
+        /* สร้าง Animation วิ่งของ Progress Bar */
+        @keyframes progress {
+            0% {
+                width: 0%;
+            }
+
+            50% {
+                width: 50%;
+            }
+
+            100% {
+                width: 100%;
+            }
+        }
+
+        .animate-progress {
+            animation: progress 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 p-4 min-h-screen flex flex-col justify-center items-center">
+
+    <!-- ========================================== -->
+    <!-- 0. หน้าจอ Loading (แสดงตอนเปิดแอปครั้งแรก) -->
+    <!-- ========================================== -->
+    <div id="loading-screen"
+        class="fixed inset-0 bg-gradient-to-b from-[#15803d] via-[#16a34a] to-[#22c55e]  flex flex-col justify-center items-center z-50 transition-opacity duration-500">
+        <!-- bg-gradient-to-b from-[#15803d] via-[#16a34a] to-[#22c55e] -->
+        <div class="flex flex-col items-center max-w-xs text-center px-6">
+            <img src="./img/HealthyNutrition.png" alt="Healthy Nutrition" />
+            <p class="text-white/80 text-sm font-light tracking-wide mb-8">Nutrition UPH</p>
+            <div class="w-48 h-1 bg-white/20 rounded-full overflow-hidden">
+                <div class="h-full bg-white rounded-full animate-progress" style="width: 45%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container หลักของแอป -->
+    <div id="main-content" class="w-full max-w-md bg-white rounded-xl shadow-md p-6 hidden">
+
+        <!-- ========================================== -->
+        <!-- ส่วนแสดง Profile (แชร์ใช้ร่วมกันทุกหน้า) -->
+        <!-- ========================================== -->
+        <div id="user-profile" class="flex items-center gap-4 pb-4 mb-6 border-b border-gray-200">
+            <img id="user-avatar" src="" alt="User Avatar"
+                class="w-12 h-12 rounded-full border-2 border-green-500 shadow-sm bg-gray-200" />
+            <div>
+                <p class="text-xs text-gray-400 font-medium">ยินดีต้อนรับ</p>
+                <h3 id="user-name" class="text-base font-bold text-gray-800">กำลังโหลดข้อมูล...</h3>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 1. หน้าคำนวณพลังงาน/BMI (?page=calculator) -->
+        <!-- ========================================== -->
+        <div id="page-calculator" class="hidden">
+            <h2 class="text-xl font-bold text-green-600 mb-2">Calorie & BMI Calculator</h2>
+            <p class="text-sm text-gray-500 mb-6">กรอกน้ำหนักและส่วนสูงเพื่อคำนวณค่า BMI และ BMR</p>
+
+            <!-- Tabs BMI || พลังงาน -->
+            <div class="flex border-b border-gray-200 mb-4">
+                <button id="btn-tab-bmi"
+                    class="tab-btn py-2 px-4 font-medium text-green-600 border-b-2 border-green-600 focus:outline-none transition-colors"
+                    onclick="switchTab('bmi')">
+                    BMI
+                </button>
+                <button id="btn-tab-bmr"
+                    class="tab-btn py-2 px-4 font-medium text-gray-500 hover:text-green-600 focus:outline-none transition-colors"
+                    onclick="switchTab('bmr')">
+                    พลังงาน (BMR)
+                </button>
+            </div>
+
+            <!-- ฟอร์มคำนวณ BMI -->
+            <div id="tab-bmi" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">น้ำหนัก (กก.)</label>
+                    <input type="number"
+                        class="w-full border border-gray-300 rounded-lg py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        placeholder="ตัวอย่าง: 65" id="weight" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ส่วนสูง (ซม.)</label>
+                    <input type="number"
+                        class="w-full border border-gray-300 rounded-lg py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        placeholder="ตัวอย่าง: 170" id="height" />
+                </div>
+                <button
+                    class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-200"
+                    onclick="calculateBMI()">คำนวณ BMI</button>
+            </div>
+
+            <!-- ฟอร์มคำนวณ BMR -->
+            <div id="tab-bmr" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ระดับกิจกรรม</label>
+                    <select id="activity-level"
+                        class="w-full border border-gray-300 rounded-lg py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="" selected disabled> -- เลือกระดับกิจกรรม -- </option>
+                        <option value="25">กิจกรรมน้อย(นั่งทำงาน เดินน้อย)</option>
+                        <option value="30">กิจกรรมปานกลาง(เดินบ่อย ทำงานบ้าน ออกกำลังกายบ้าง)</option>
+                        <option value="35">กิจกรรมมาก(ใช้แรงงาน ออกกำลังกายหนัก)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">น้ำหนัก (กก.)</label>
+                    <input type="number"
+                        class="w-full border border-gray-300 rounded-lg py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        placeholder="ตัวอย่าง: 65" id="weight-bmr" />
+                </div>
+                <button
+                    class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-200"
+                    onclick="calculateBMR()">คำนวณพลังงาน (BMR)</button>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 2. หน้าประเมินภาวะโภชนาการ (?page=assessment) -->
+        <!-- ========================================== -->
+        <div id="page-assessment" class="p-4 space-y-6">
+
+            <h2 class="text-xl font-bold text-blue-600">
+                🧠 ประเมินภาวะโภชนาการ
+            </h2>
+
+            <p class="text-sm text-gray-500">
+                กรุณาตอบคำถามต่อไปนี้
+            </p>
+
+            <!-- Q1 -->
+            <div class="bg-white p-4 rounded-xl shadow">
+                <p class="font-semibold mb-3">
+                    1. น้ำหนักลดลงโดยไม่ตั้งใจในช่วง 1–3 เดือนที่ผ่านมา หรือไม่
+                </p>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="radio" name="q1" value="0">
+                    ไม่ลด
+                </label>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="radio" name="q1" value="1">
+                    ลดลงเล็กน้อย
+                </label>
+
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="q1" value="2">
+                    ลดลงมาก/เสื้อผ้าหลวม
+                </label>
+            </div>
+
+            <!-- Q2 -->
+            <div class="bg-white p-4 rounded-xl shadow">
+                <p class="font-semibold mb-3">
+                    2. ช่วงนี้รับประทานอาหารได้น้อยลงหรือไม่
+                </p>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="radio" name="q2" value="0">
+                    รับประทานได้ปกติ
+                </label>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="radio" name="q2" value="1">
+                    รับประทานได้น้อยลง
+                </label>
+
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="q2" value="2">
+                    เบื่ออาหาร/กินได้น้อยมาก
+                </label>
+            </div>
+
+            <!-- Q3 -->
+            <div class="bg-white p-4 rounded-xl shadow">
+                <p class="font-semibold mb-3">
+                    3. มีโรคประจำตัวที่มีผลต่อการรับประทานอาหารหรือไม่
+                </p>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="radio" name="q3" value="0">
+                    ไม่มี
+                </label>
+
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="q3" value="1">
+                    มี (เช่น เบาหวาน ไต มะเร็ง ฯลฯ)
+                </label>
+            </div>
+
+            <!-- Q4 -->
+            <div class="bg-white p-4 rounded-xl shadow">
+                <p class="font-semibold mb-3">
+                    4. มีอาการต่อไปนี้หรือไม่ (เลือกได้มากกว่า 1 ข้อ)
+                </p>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" name="q4" value="1">
+                    เคี้ยวหรือกลืนลำบาก
+                </label>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" name="q4" value="1">
+                    คลื่นไส้ อาเจียน
+                </label>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" name="q4" value="1">
+                    ท้องเสียเรื้อรัง
+                </label>
+
+                <label class="flex items-center gap-2 mb-2">
+                    <input type="checkbox" name="q4" value="1">
+                    อ่อนเพลียมาก
+                </label>
+
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" name="q4" value="0">
+                    ไม่มีอาการ
+                </label>
+            </div>
+
+            <!-- BUTTON -->
+            <button onclick="calculateAssessment()" class="w-full bg-blue-500 text-white py-3 rounded-xl font-semibold">
+                📊 ประเมินผล
+            </button>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 3. หน้ากรณี URL ผิดพลาด (Fallback) -->
+        <!-- ========================================== -->
+        <div id="page-error" class="hidden text-center py-6">
+            <div class="text-red-500 text-5xl mb-4">⚠️</div>
+            <h2 class="text-lg font-bold text-gray-800 mb-1">ไม่พบหน้าที่คุณต้องการ</h2>
+            <p class="text-sm text-gray-500">กรุณาเข้าใช้งานใหม่อีกครั้งผ่าน LINE Rich Menu</p>
+        </div>
+    </div>
+
+    <script>
+        // ─── CONFIG ─────────────────────────────────────────────
+        const LIFF_ID = "2009690159-ywr7rKHq";
+
+        // ─── LIFF INIT ──────────────────────────────────────────
+        async function initLiff() {
+            try {
+                // 1. เริ่มต้นระบบ LIFF
+                await liff.init({ liffId: LIFF_ID });
+
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                } else {
+                    // 2. เมื่อ Login สำเร็จ -> ดึง Profile ของผู้ใช้งานมาแสดงผล
+                    const profile = await liff.getProfile();
+                    displayUserProfile(profile);
+
+                    // 3. จัดการ Routing เพื่อเปลี่ยนหน้าจอ
+                    handleRouting();
+
+                    // 4. ซ่อนหน้าจอ Loading และแสดงเนื้อหาหลัก
+                    hideLoading();
+                }
+            } catch (error) {
+                console.error("LIFF initialization failed", error);
+                // กรณีเกิด Error สามารถเปลี่ยนหน้าจอ Loading เป็นข้อความแจ้งเตือนได้
+                document.getElementById('loading-screen').innerHTML = `
+                    <div class="text-center p-4">
+                        <p class="text-red-500 font-bold mb-2">เกิดข้อผิดพลาดในการโหลดระบบ</p>
+                        <p class="text-xs text-gray-400">${error.message || error}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // ─── DISPLAY USER PROFILE ───────────────────────────────────────
+        function displayUserProfile(profile) {
+            const userNameEl = document.getElementById('user-name');
+            const userAvatarEl = document.getElementById('user-avatar');
+
+            // ใส่ชื่อจาก LINE Profile
+            if (profile.displayName) {
+                userNameEl.textContent = profile.displayName;
+            }
+
+            // ใส่รูปภาพ (ถ้าไม่มีให้ใช้รูป Default Placeholder)
+            if (profile.pictureUrl) {
+                userAvatarEl.src = profile.pictureUrl;
+            } else {
+                userAvatarEl.src = "https://img.icons8.com/illustrations/64/abstract/user.png";
+            }
+        }
+
+        // ─── HANDLE ROUTING ───────────────────────────────────────
+        function handleRouting() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const page = urlParams.get('page');
+
+            // ซ่อนทุกหน้าจอภายใน Main Content เพื่อเตรียมสลับหน้า
+            document.getElementById('page-calculator').classList.add('hidden');
+            document.getElementById('page-assessment').classList.add('hidden');
+            document.getElementById('page-error').classList.add('hidden');
+
+            // ตรวจสอบ Parameter และเปิดหน้าจอที่สอดคล้อง
+            if (page === "calculator") {
+                document.getElementById('page-calculator').classList.remove('hidden');
+            } else if (page === "assessment") {
+                document.getElementById('page-assessment').classList.remove('hidden');
+            } else {
+                // แสดงหน้า Error ถ้าระบุ page ไม่ถูกต้องหรือไม่ระบุเลย
+                document.getElementById('page-error').classList.remove('hidden');
+            }
+        }
+
+        // ─── HIDE LOADING SCREEN ───────────────────────────────────────
+        function hideLoading() {
+            const loadingScreen = document.getElementById('loading-screen');
+            const mainContent = document.getElementById('main-content');
+
+            // ค่อยๆ เฟดหน้าจอ Loading ออก และแสดงหน้าหลัก
+            loadingScreen.classList.add('opacity-0');
+            setTimeout(() => {
+                loadingScreen.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+            }, 300); // แมตช์กับ duration-300 ของ Tailwind
+        }
+
+        // ─── TAB SWITCH ──────────────────────────────────────────
+        function switchTab(name) {
+            // 1. จัดการฝั่งปุ่มกด (สลับสีตัวอักษรและเส้นใต้สีเขียว)
+            const btnBmi = document.getElementById('btn-tab-bmi');
+            const btnBmr = document.getElementById('btn-tab-bmr');
+
+            if (name === 'bmi') {
+                // เปิดสถานะ Active ให้ปุ่ม BMI
+                btnBmi.classList.add('text-green-600', 'border-b-2', 'border-green-600');
+                btnBmi.classList.remove('text-gray-500');
+
+                // ปิดสถานะ Active ปุ่ม BMR
+                btnBmr.classList.remove('text-green-600', 'border-b-2', 'border-green-600');
+                btnBmr.classList.add('text-gray-500');
+            } else {
+                // เปิดสถานะ Active ให้ปุ่ม BMR
+                btnBmr.classList.add('text-green-600', 'border-b-2', 'border-green-600');
+                btnBmr.classList.remove('text-gray-500');
+
+                // ปิดสถานะ Active ปุ่ม BMI
+                btnBmi.classList.remove('text-green-600', 'border-b-2', 'border-green-600');
+                btnBmi.classList.add('text-gray-500');
+            }
+
+            // 2. จัดการฝั่งการซ่อน-แสดง Content ด้วยคลาส 'hidden' ของ Tailwind
+            const tabBmi = document.getElementById('tab-bmi');
+            const tabBmr = document.getElementById('tab-bmr');
+
+            if (name === 'bmi') {
+                tabBmi.classList.remove('hidden');
+                tabBmr.classList.add('hidden');
+            } else if (name === 'bmr') {
+                tabBmr.classList.remove('hidden');
+                tabBmi.classList.add('hidden');
+            }
+        }
+
+        // ─── BMI CALCULATE ───────────────────────────────────────
+        function calculateBMI() {
+            // alert("ฟังก์ชันคำนวณ BMI ยังไม่ถูกพัฒนา");
+            let bmi;
+            //  ดึงชื่อจากข้อมูลโปรไฟล์ที่ LINE ส่งมา (หรือดึงจากตัวแปรที่คุณเก็บไว้)
+            const userName = document.getElementById('user-name').textContent;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const height = parseFloat(document.getElementById('height').value);
+
+            if (!weight || !height) {
+                Swal.fire({
+                    title: 'ผิดพลาด!',
+                    text: 'กรุณากรอกข้อมูลน้ำหนักและส่วนสูงให้ครบถ้วน',
+                    icon: 'error',
+                    confirmButtonColor: '#EF4444' // สีแดง Tailwind
+                });
+                return; // หยุดทำงานฟังก์ชันทันที
+            }
+
+            bmi = weight / ((height / 100) ** 2);
+
+            let result = "";
+            let color = "";
+
+            if (bmi < 18.5) {
+                result = "น้ำหนักน้อย/เสี่ยงขาดสารอาหาร";
+                color = "#3498DB";
+            } else if (bmi < 23) {
+                result = "สมส่วน";
+                color = "#27AE60";
+            } else if (bmi < 25) {
+                result = "น้ำหนักเกิน";
+                color = "#F1C40F";
+            } else if (bmi < 30) {
+                result = "โรคอ้วนระดับ 1";
+                color = "#E67E22";
+            } else {
+                result = "โรคอ้วนระดับ 2";
+                color = "#E74C3C";
+            }
+
+            console.log('🛠️_DEBUG:', '🟢 :calculateBMI', "weight:", weight, "height", height, "bmi", bmi);
+
+            const flexMessage = {
+                type: "flex",
+                altText: "ผลการคำนวณ BMI",
+                contents: {
+                    type: "bubble",
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "md",
+                        contents: [
+                            { type: "text", text: "📊 ผลการคำนวณ BMI", weight: "bold", size: "lg" },
+                            { type: "text", text: `ค่า BMI ของคุณ ${userName}`, size: "sm", color: "#888888" },
+                            { type: "text", text: `ส่วนสูง: ${height} เซนติเมตร น้ำหนัก: ${weight} กิโลกรัม`, size: "sm", color: "#888888" },
+                            { type: "text", text: bmi.toFixed(2), size: "xxl", weight: "bold", color: color },
+                            { type: "text", text: result, weight: "bold", color: color }
+                        ]
+                    }
+                }
+            };
+
+            liff.sendMessages([flexMessage])
+                .then(() => {
+                    liff.closeWindow();
+                }).catch((err) => {
+                    console.error("ส่งข้อความไม่สำเร็จ", err);
+                });
+        }
+
+        // ─── BMR CALCULATE ───────────────────────────────────────
+        function calculateBMR() {
+            // alert("ฟังก์ชันคำนวณ BMR ยังไม่ถูกพัฒนา");
+            let bmr;
+            //  ดึงชื่อจากข้อมูลโปรไฟล์ที่ LINE ส่งมา (หรือดึงจากตัวแปรที่คุณเก็บไว้)
+            const userName = document.getElementById('user-name').textContent;
+            const activityLevel = parseFloat(document.getElementById('activity-level').value);
+            const weight = parseFloat(document.getElementById('weight-bmr').value);
+
+            if (!activityLevel || !weight) {
+                Swal.fire({
+                    title: 'ผิดพลาด!',
+                    text: 'กรุณากรอกข้อมูลระดับกิจกรรมและน้ำหนักให้ครบถ้วน',
+                    icon: 'error',
+                    confirmButtonColor: '#EF4444' // สีแดง Tailwind
+                });
+                return; // หยุดทำงานฟังก์ชันทันที
+            }
+
+            let levelText = "";
+
+            if (activityLevel === 25) {
+                levelText = "กิจกรรมน้อย";
+            } else if (activityLevel === 30) {
+                levelText = "กิจกรรมปานกลาง";
+            } else if (activityLevel === 35) {
+                levelText = "กิจกรรมมาก";
+            }
+
+            bmr = weight * activityLevel;
+
+            const flexMessage = {
+                type: "flex",
+                altText: "ผลการคำนวณ พลังงาน(BMR)",
+                contents: {
+                    type: "bubble",
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        spacing: "md",
+                        contents: [
+                            { type: "text", text: "📊 ผลการคำนวณ พลังงาน(BMR)", weight: "bold", size: "lg" },
+                            { type: "text", text: `ค่า BMR ของคุณ ${userName}`, size: "sm", color: "#888888" },
+                            { type: "text", text: `ระดับกิจกรรม: ${levelText}`, size: "sm", color: "#888888" },
+                            { type: "text", text: `น้ำหนัก: ${weight} กิโลกรัม`, size: "sm", color: "#888888" },
+                            { type: "text", text: bmr.toFixed(2) + " แคลอรี่/วัน", size: "xxl", weight: "bold", color: "#27AE60" }
+                        ]
+                    }
+                }
+            };
+
+            liff.sendMessages([flexMessage])
+                .then(() => {
+                    liff.closeWindow();
+                }).catch((err) => {
+                    console.error("ส่งข้อความไม่สำเร็จ", err);
+                });
+
+
+            console.log('🛠️_DEBUG:', '🟢 :calculateBMR', "activityLevel:", activityLevel, "weight:", weight, "bmr:", bmr);
+        }
+
+        function calculateAssessment() {
+            const q1 = document.querySelector('input[name="q1"]:checked')?.value;
+            const q2 = document.querySelector('input[name="q2"]:checked')?.value;
+            const q3 = document.querySelector('input[name="q3"]:checked')?.value;
+
+            const q4List = document.querySelectorAll('input[name="q4"]:checked');
+
+            if (!q1 || !q2 || !q3) {
+                Swal.fire({
+                    title: 'ผิดพลาด!',
+                    text: 'กรุณาตอบให้ครบ',
+                    icon: 'error',
+                    confirmButtonColor: '#EF4444' // สีแดง Tailwind
+                });
+                return;
+            }
+
+            let score = Number(q1) + Number(q2) + Number(q3);
+
+            // Q4: ถ้ามีอาการใด ๆ = +1
+            let hasSymptom = false;
+            q4List.forEach(el => {
+                if (el.value === "1") hasSymptom = true;
+            });
+
+            if (hasSymptom) score += 1;
+
+            function getFlexMessage(score) {
+                let color = "";
+                let title = "";
+                let desc = "";
+
+                if (score <= 1) {
+                    color = "#22C55E"; // เขียว
+                    title = "🟢 ความเสี่ยงต่ำ";
+                    desc = "ภาวะโภชนาการอยู่ในเกณฑ์ปกติ\nแนะนำรับประทานอาหารให้ครบ 5 หมู่ และติดตามน้ำหนักสม่ำเสมอ";
+                } else if (score <= 3) {
+                    color = "#EAB308"; // เหลือง
+                    title = "🟡 เริ่มมีความเสี่ยง";
+                    desc = "อาจมีความเสี่ยงด้านโภชนาการ\nควรติดตามน้ำหนักและปรึกษานักกำหนดอาหาร หากมีอาการต่อเนื่อง";
+                } else {
+                    color = "#EF4444"; // แดง
+                    title = "🔴 เสี่ยงภาวะทุพโภชนาการ";
+                    desc = "ควรได้รับการประเมินโดยบุคลากรทางการแพทย์เพิ่มเติม\nแนะนำพบแพทย์หรือโภชนาการ";
+                }
+
+                return {
+                    type: "flex",
+                    altText: "ผลการประเมินโภชนาการ",
+                    contents: {
+                        type: "bubble",
+                        size: "mega",
+                        body: {
+                            type: "box",
+                            layout: "vertical",
+                            spacing: "md",
+                            contents: [
+                                {
+                                    type: "text",
+                                    text: "ผลการประเมิน",
+                                    weight: "bold",
+                                    size: "lg",
+                                    color: "#1F2937"
+                                },
+                                {
+                                    type: "text",
+                                    text: `คะแนนของคุณ: ${score}`,
+                                    size: "md",
+                                    color: "#6B7280"
+                                },
+                                {
+                                    type: "separator",
+                                    margin: "md"
+                                },
+                                {
+                                    type: "text",
+                                    text: title,
+                                    weight: "bold",
+                                    size: "lg",
+                                    color: color,
+                                    margin: "md"
+                                },
+                                {
+                                    type: "text",
+                                    text: desc,
+                                    wrap: true,
+                                    size: "sm",
+                                    color: "#374151"
+                                }
+                            ]
+                        },
+                        styles: {
+                            body: {
+                                backgroundColor: "#FFFFFF"
+                            }
+                        }
+                    }
+                };
+            }
+
+            async function sendResultToLine(score) {
+                const flex = getFlexMessage(score);
+
+                try {
+                    await liff.sendMessages([flex]);
+                    liff.closeWindow();
+                    console.log("ส่งสำเร็จ");
+                } catch (err) {
+                    console.error("ส่งไม่สำเร็จ:", err);
+                }
+            }
+
+            // หลังคำนวณ score เสร็จ
+            sendResultToLine(score);
+        }
+
+
+        // สั่งให้ระบบเริ่มทำงานเมื่อโหลดหน้าเว็บ
+        initLiff();
+    </script>
+</body>
+
+</html>
