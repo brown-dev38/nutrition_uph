@@ -66,9 +66,9 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- 1. หน้าคำนวณพลังงาน/BMI (?page=calculator) -->
+        <!-- 1. หน้าคำนวณพลังงาน/BMI (?page=calorie_bmi_calculator) -->
         <!-- ========================================== -->
-        <div id="page-calculator" class="hidden">
+        <div id="page-calorie_bmi_calculator" class="hidden">
             <h2 class="text-xl font-bold text-green-600 mb-2">Calorie & BMI Calculator</h2>
             <p class="text-sm text-gray-500 mb-6">กรอกน้ำหนักและส่วนสูงเพื่อคำนวณค่า BMI และ BMR</p>
 
@@ -131,9 +131,9 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- 2. หน้าประเมินภาวะโภชนาการ (?page=assessment) -->
+        <!-- 2. หน้าประเมินภาวะโภชนาการ (?page=nutritional_assessment) -->
         <!-- ========================================== -->
-        <div id="page-assessment" class="p-4 space-y-6">
+        <div id="page-nutritional_assessment" class="p-4 space-y-6">
 
             <h2 class="text-xl font-bold text-blue-600">
                 🧠 ประเมินภาวะโภชนาการ
@@ -244,7 +244,68 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- 3. หน้ากรณี URL ผิดพลาด (Fallback) -->
+        <!-- 3. หน้าการให้คำแนะนำอาหารทางโภชนาการ (?page=medical_nutrition) -->
+        <!-- ========================================== -->
+        <div id="page-medical_nutrition" class="hidden">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">คำแนะนำอาหารทางโภชนาการ</h2>
+
+            <!-- เลือกโรค -->
+            <select id="diseaseSelect"
+                class="w-full border border-gray-300 rounded-lg py-2 px-4 mb-4 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                <option value="">เลือกประเภทโรค</option>
+            </select>
+
+            <div id="foodSection" class="hidden">
+                <!-- ค้นหา -->
+                <div class="sticky top-0 bg-white z-10 pb-2">
+                    <input type="text" id="searchFood" placeholder="🔍 ค้นหาอาหาร..."
+                        class="border p-3 w-full rounded-lg shadow-sm" />
+                </div>
+
+                <!-- รูป -->
+                <div id="foodList" class="flex gap-3 overflow-x-auto p-2"></div>
+            </div>
+
+            <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50">
+                <img id="modalImg" class="max-w-[90%] max-h-[90%] rounded-lg" />
+            </div>
+
+            <!-- input -->
+            <div id="kcalList" class="grid grid-cols-2 gap-2 hidden">
+
+                <select id="volume" class="p-2 border rounded">
+                    <option value="" disabled selected>เลือกปริมาณ</option>
+                    <option value="100">100 ml</option>
+                    <option value="120">120 ml</option>
+                    <option value="150">150 ml</option>
+                    <option value="200">200 ml</option>
+                    <option value="250">250 ml</option>
+                    <option value="300">300 ml</option>
+                    <option value="350">350 ml</option>
+                </select>
+
+                <select id="density" class="p-2 border rounded">
+                    <option value="" disabled selected>เลือกความเข้มข้น</option>
+                    <option value="1">1 kcal/ml</option>
+                    <option value="1.2">1.2 kcal/ml</option>
+                    <option value="1.5">1.5 kcal/ml</option>
+                    <option value="2">2 kcal/ml</option>
+                </select>
+
+            </div>
+
+            <!-- ตาราง -->
+            <div id="table-result" class="hidden text-sm"></div>
+
+            <!-- ปุ่ม -->
+            <button onclick="calculateFood()" class="w-full bg-purple-600 text-white p-3 rounded-lg mt-4 font-semibold">
+                คำนวณ
+            </button>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 4. หน้ากรณี URL ผิดพลาด (Fallback) -->
         <!-- ========================================== -->
         <div id="page-error" class="hidden text-center py-6">
             <div class="text-red-500 text-5xl mb-4">⚠️</div>
@@ -254,6 +315,8 @@
     </div>
 
     <script>
+        // import { tableData } from './utils/table_medical_nutrition.js';
+
         // ─── CONFIG ─────────────────────────────────────────────
         const LIFF_ID = "2009690159-ywr7rKHq";
 
@@ -312,15 +375,18 @@
             const page = urlParams.get('page');
 
             // ซ่อนทุกหน้าจอภายใน Main Content เพื่อเตรียมสลับหน้า
-            document.getElementById('page-calculator').classList.add('hidden');
-            document.getElementById('page-assessment').classList.add('hidden');
+            document.getElementById('page-calorie_bmi_calculator').classList.add('hidden');
+            document.getElementById('page-nutritional_assessment').classList.add('hidden');
+            document.getElementById('page-medical_nutrition').classList.add('hidden');
             document.getElementById('page-error').classList.add('hidden');
 
             // ตรวจสอบ Parameter และเปิดหน้าจอที่สอดคล้อง
-            if (page === "calculator") {
-                document.getElementById('page-calculator').classList.remove('hidden');
-            } else if (page === "assessment") {
-                document.getElementById('page-assessment').classList.remove('hidden');
+            if (page === "calorie_bmi_calculator") {
+                document.getElementById('page-calorie_bmi_calculator').classList.remove('hidden');
+            } else if (page === "nutritional_assessment") {
+                document.getElementById('page-nutritional_assessment').classList.remove('hidden');
+            } else if (page === "medical_nutrition") {
+                document.getElementById('page-medical_nutrition').classList.remove('hidden');
             } else {
                 // แสดงหน้า Error ถ้าระบุ page ไม่ถูกต้องหรือไม่ระบุเลย
                 document.getElementById('page-error').classList.remove('hidden');
@@ -510,6 +576,7 @@
             console.log('🛠️_DEBUG:', '🟢 :calculateBMR', "activityLevel:", activityLevel, "weight:", weight, "bmr:", bmr);
         }
 
+        // ─── NUTRITIONAL ASSESSMENT CALCULATE ───────────────────────────────────────
         function calculateAssessment() {
             const q1 = document.querySelector('input[name="q1"]:checked')?.value;
             const q2 = document.querySelector('input[name="q2"]:checked')?.value;
@@ -626,6 +693,301 @@
             sendResultToLine(score);
         }
 
+
+        const diseaseData = {
+            เบาหวาน: {
+                name: "เบาหวาน",
+                foods: [
+                    {
+                        id: "gen-dm",
+                        name: "gen-dm",
+                        image: "https://res.cloudinary.com/dtj5zrpf9/image/upload/v1779286599/gen-dm_kpbyff.webp"
+                    }
+                ]
+            },
+            โรคไต: {
+                name: "โรคไต",
+                foods: [
+                    {
+                        id: "pan-enteral",
+                        name: "pan-enteral",
+                        image: "https://res.cloudinary.com/dtj5zrpf9/image/upload/v1779286606/pan-enteral_u8r3qv.jpg"
+                    },
+                    {
+                        id: "blendera-mf",
+                        name: "blendera-mf",
+                        image: "https://res.cloudinary.com/dtj5zrpf9/image/upload/v1779286606/blendera-mf_t9cusv.png"
+                    }
+                ]
+            },
+            ทั่วไป: {
+                name: "ทั่วไป",
+                foods: [
+                    {
+                        id: "blendera-mf",
+                        name: "blendera-mf",
+                        image: "https://res.cloudinary.com/dtj5zrpf9/image/upload/v1779286606/blendera-mf_t9cusv.png"
+                    }
+                ]
+            }
+        };
+
+        const tableData = {
+            "gen-dm": {
+                "1": {
+                    "100": { gram: 22.5, spoon: 3 },
+                    "120": { gram: 22.7, spoon: 3 },
+                    "150": { gram: 33.5, spoon: 4 }
+                },
+                "1.2": {
+                    "100": { gram: 27.0, spoon: 3 },
+                    "120": { gram: 32.4, spoon: 4 },
+                    "150": { gram: 40.5, spoon: 5 }
+                }
+            },
+            "pan-enteral": {
+                "1": {
+                    "100": { gram: 20.0, spoon: 3 },
+                    "120": { gram: 24.0, spoon: 3 },
+                    "150": { gram: 30.0, spoon: 4 }
+                },
+                "1.2": {
+                    "100": { gram: 23.5, spoon: 3 },
+                    "120": { gram: 28.2, spoon: 3 },
+                    "150": { gram: 35.3, spoon: 4 }
+                }
+            },
+            "blendera-mf": {
+                "1": {
+                    "100": { gram: 22.3, spoon: 3 },
+                    "120": { gram: 26.8, spoon: 3 },
+                    "150": { gram: 33.5, spoon: 4 }
+                },
+                "1.2": {
+                    "100": { gram: 26.8, spoon: 3 },
+                    "120": { gram: 32.1, spoon: 4 },
+                    "150": { gram: 40.2, spoon: 5 }
+                }
+            }
+        };
+
+        // --- MEDICAL NUTRITION RECOMMENDATION ───────────────────────────────────────
+        // function onDiseaseChange() {
+        //     const val = document.getElementById("disease").value;
+
+        //     if (!val) return;
+
+        //     document.getElementById("food-image").classList.remove("hidden");
+        //     document.getElementById("img-food").src = diseaseMap[val].img;
+        // }
+
+        const diseaseSelect = document.getElementById("diseaseSelect");
+
+        Object.keys(diseaseData).forEach(key => {
+            const opt = document.createElement("option");
+            opt.value = key;
+            opt.textContent = diseaseData[key].name;
+            diseaseSelect.appendChild(opt);
+        });
+
+        let selectedFood = null;
+        let selectedDisease = null;
+        let selectedFoodKey = null;
+        let selectedElement = null; // เก็บ element ที่ถูกเลือกไว้ เพื่อจัดการกรอบสีเขียว
+        let currentFoods = []; // 👈 เก็บ list ล่าสุด
+
+        diseaseSelect.addEventListener("change", () => {
+            const foodList = document.getElementById("foodList");
+            foodList.innerHTML = "";
+            selectedFood = null;        // 👈 reset ค่า
+            selectedDisease = diseaseSelect.value; // 👈 เก็บโรคที่เลือก
+            selectedElement = null;     // 👈 reset กรอบ
+
+            const foods = diseaseData[diseaseSelect.value]?.foods || [];
+            currentFoods = foods; // 👈 เก็บไว้ใช้ filter
+
+            // ✅ แสดง section
+            document.getElementById("foodSection").classList.remove("hidden");
+
+            renderFoods(foods);
+        });
+
+        console.log('🛠️_DEBUG:', '🟢 :diseaseSelect', "selectedFood", selectedFood);
+        console.log('🛠️_DEBUG:', '🟢 :diseaseSelect', "selectedDisease", selectedDisease);
+
+        const modal = document.getElementById("imageModal");
+        const modalImg = document.getElementById("modalImg");
+
+        function openImage(src) {
+            modalImg.src = src;
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        modal.onclick = () => {
+            modal.classList.add("hidden");
+        };
+
+        const searchInput = document.getElementById("searchFood");
+
+        searchInput.addEventListener("input", () => {
+            const keyword = searchInput.value.toLowerCase();
+
+            const filtered = currentFoods.filter(food =>
+                food.name.toLowerCase().includes(keyword)
+            );
+
+            renderFoods(filtered);
+        });
+
+        function renderFoods(foods) {
+            const foodList = document.getElementById("foodList");
+            foodList.innerHTML = "";
+
+            if (!foods || foods.length === 0) {
+                foodList.innerHTML = `<p class="text-gray-400">ไม่พบอาหาร</p>`;
+                return;
+            }
+
+            foods.forEach(food => {
+                const div = document.createElement("div");
+
+                let isSelected = food.id === selectedFoodKey;
+
+                div.className = `
+                    min-w-[140px]
+                    border p-2 cursor-pointer rounded-lg
+                    hover:shadow-md transition esease-in-out duration-200
+                    ${isSelected ? "border-green-500 border-2 bg-green-50" : ""}
+                `;
+
+                div.innerHTML = `
+                    <div class="relative">
+                        <img src="${food.image}" 
+                            class="w-full h-24 object-cover rounded"/>
+
+                        <button 
+                            class="absolute top-1 right-1 bg-white text-gray-800 rounded-full w-6 h-6 flex items-center justify-center shadow"
+                            onclick="event.stopPropagation(); openImage('${food.image}')"
+                        >
+                            🔍
+                        </button>
+                    </div>
+
+                    <p class="text-center mt-2">${food.name}</p>
+                `;
+
+                div.onclick = () => {
+                    selectedFood = food;
+                    selectedFoodKey = food.id; // 👈 เก็บ key
+
+                    // ลบของเก่า
+                    if (selectedElement) {
+                        selectedElement.classList.remove("border-green-500", "border-2", "bg-green-50");
+                    }
+
+                    // ใส่ใหม่
+                    div.classList.add("border-green-500", "border-2", "bg-green-50");
+
+                    selectedElement = div;
+
+                    document.getElementById("kcalList").classList.remove("hidden");
+                };
+
+                foodList.appendChild(div);
+            });
+        }
+
+        function calculateFood() {
+            // const disease = document.getElementById("disease").value;
+            const foodKey = selectedFood?.id;
+            const volume = parseInt(document.getElementById("volume").value);
+            const density = parseFloat(document.getElementById("density").value);
+
+            console.log('🛠️_DEBUG:', '🟢 :calculateFood', "selectedFood", selectedFood);
+            console.log('🛠️_DEBUG:', '🟢 :calculateFood', "selectedDisease", selectedDisease);
+            console.log('🛠️_DEBUG:', '🟢 :calculateFood', "volume", volume);
+            console.log('🛠️_DEBUG:', '🟢 :calculateFood', "density", density);
+
+            if (!volume || !density || !selectedFood) {
+                Swal.fire({
+                    title: 'ผิดพลาด!',
+                    text: 'กรุณาเลือกโรค อาหาร ปริมาณ และความเข้มข้นให้ครบถ้วน',
+                    icon: 'error',
+                    confirmButtonColor: '#EF4444' // สีแดง Tailwind
+                });
+                return; // หยุดทำงานฟังก์ชันทันที
+            }
+
+            const result = tableData[foodKey]?.[density]?.[volume];
+
+            console.log('🛠️_DEBUG:', '🟢 :calculateFood', "result", result);
+
+            if (!result) {
+                Swal.fire({
+                    title: 'ผิดพลาด!',
+                    text: 'ไม่พบข้อมูลการคำนวณสำหรับตัวเลือกนี้',
+                    icon: 'error',
+                    confirmButtonColor: '#EF4444' // สีแดง Tailwind
+                });
+                return; // หยุดทำงานฟังก์ชันทันที
+            }
+
+            sendFoodToLine(volume, density, result, selectedFood, selectedDisease);
+        }
+
+        async function sendFoodToLine(volume, density, result, selectedFood, selectedDisease) {
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "volume", volume);
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "density", density);
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "result", result);
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "selectedFood", selectedFood);
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "selectedDisease", selectedDisease);
+
+            const flex = {
+                type: "flex",
+                altText: "ผลการคำนวณอาหาร",
+                contents: {
+                    type: "bubble",
+                    body: {
+                        type: "box",
+                        layout: "vertical",
+                        contents: [
+                            { type: "text", text: "ผลการคำนวณ", weight: "bold", size: "lg" },
+                            { type: "text", text: selectedDisease },
+                            { type: "text", text: selectedFood.name },
+                            {
+                                type: "image",
+                                url: selectedFood.image,
+                                size: "full",
+                                aspectMode: "cover",
+                                action: {
+                                    type: "uri",
+                                    uri: selectedFood.image // 👈 กดแล้วเปิดรูปเต็ม
+                                }
+                            },
+                            { type: "separator" },
+                            { type: "text", text: `ปริมาณ: ${volume} ml` },
+                            { type: "text", text: `ความเข้ม: ${density}` },
+                            { type: "text", text: `กรัม: ${result.gram}` },
+                            { type: "text", text: `ช้อนตวง: ${result.spoon}` }
+                        ]
+                    }
+                }
+            };
+
+            console.log('🛠️_DEBUG:', '🟢 :sendFoodToLine', "flex", flex);
+
+            try {
+                await liff.sendMessages([flex]);
+
+                setTimeout(() => {
+                    liff.closeWindow();
+                }, 500);
+
+            } catch (err) {
+                console.error(err);
+            }
+        }
 
         // สั่งให้ระบบเริ่มทำงานเมื่อโหลดหน้าเว็บ
         initLiff();
